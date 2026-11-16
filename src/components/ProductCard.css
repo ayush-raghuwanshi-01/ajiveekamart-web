@@ -1,0 +1,41 @@
+.product-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  cursor: pointer;
+}
+
+.product-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Fixed image size */
+/* .product-img-wrapper {
+  height: 200px; 
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+} */
+
+/* .product-img {
+  height: 100%;
+  width: 100%;
+  transition: transform 0.4s ease;
+} */
+
+/* Zoom image slightly on hover */
+.product-card:hover .product-img {
+  transform: scale(1.08);
+}
+.product-img-wrapper {
+  width: 100%;
+  height: 300px;          /* adjust as per card size */
+  overflow: hidden;
+  background: #f8f9fa;   /* subtle background for empty space */
+}
+
+.product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;     /* 🔥 fills card properly */
+}

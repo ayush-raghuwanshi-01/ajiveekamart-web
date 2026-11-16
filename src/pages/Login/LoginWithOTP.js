@@ -1,0 +1,285 @@
+import { useState, useContext, useRef } from "react";
+import { Modal, Spinner } from "react-bootstrap";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import { AuthContext } from "../../context/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { login } from "../../services/authService";
+import {
+  FaMobileAlt, FaKey, FaArrowRight, FaSignInAlt,
+  FaShoppingBag, FaHeart, FaLeaf,
+  FaShieldAlt, FaStar, FaTruck, FaHeadset,
+} from "react-icons/fa";
+import api from "../../services/api";
+import "./Login.css";
+
+const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
+
+function generateCaptcha() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from({ length: 5 }, () =>
+    chars.charAt(Math.floor(Math.random() * chars.length))
+  ).join("");
+}
+
+const LoginWithOTP = () => {
+  const [mobile, setMobile] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [captchaInput, setCaptchaInput] = useState("");
+  const [captcha, setCaptcha] = useState(generateCaptcha);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [showModal, setShowModal] = useState(false);
+
+  const [users, setUsers] = useState([]);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [userFetched, setUserFetched] = useState(false);
+
+  const { loginUser } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const redirectTimeoutRef = useRef(null);
+
+  const validateMobile = (m) => /^\d{10}$/.test(m);
+
+  const fetchUsers = async () => {
+    if (!validateMobile(mobile)) { toast.error("Enter valid 10-digit mobile number"); return; }
+    try {
+      setLoading(true);
+      const res = await api.get(
+        `${process.env.REACT_APP_API_URL}/mpmartv/getUsersByMobile?mobile=${mobile}`
+      );
+      if (res.data.status) { setUsers(res.data.users); setUserFetched(true); }
+      else toast.error(res.data.message);
+    } catch { toast.error("Error fetching users"); }
+    finally { setLoading(false); }
+  };
+
+  const handleSendOtp = async () => {
+    if (!selectedUser) { toast.error("Please select a user"); return; }
+    try {
+      setLoading(true);
+      const params = new URLSearchParams({ userId: selectedUser.userId }).toString();
+      const response = await api.get(
+        `${process.env.REACT_APP_API_URL}/mpmartv/generateOtpForLogin?${params}`
+      );
+      const result = response.data;
+      if (result.status) { setMessage("OTP sent successfully!"); setOtpSent(true); }
+      else setError(result.message || "Error sending OTP");
+    } catch { setError("Error sending OTP"); }
+    finally { setLoading(false); }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setError(""); setMessage("");
+    if (!otp || otp.length < 4) { toast.error("Enter a valid OTP."); return; }
+    try {
+      setLoading(true);
+      // Forgot Password screen — tell backend to skip 2FA (forgotPassword: "true")
+      const res = await login(selectedUser.username, otp, true);
+      if (res?.status === true && res?.data?.loginStep === "SUCCESS") {
+        loginUser(res.data);
+        setShowModal(true);
+        redirectTimeoutRef.current = setTimeout(() => {
+          setShowModal(false);
+          navigate("/change-password-otp");
+        }, 2000);
+      } else {
+        setError("OTP is invalid or login failed.");
+      }
+    } catch (err) {
+      console.error("OTP Verify Error:", err);
+      const msg =
+        err.response?.data?.message ||
+        (err.message?.toLowerCase().includes("403")
+          ? "Access denied. Please contact administrator."
+          : "Invalid OTP. Please try again.");
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="lp-wrapper">
+
+      {/* BG SECTION */}
+      <div
+        className="lp-bg-section"
+        style={{ backgroundImage: `url(${IMAGE_URL}/images/loginImage.jpg)` }}
+      >
+        <div className="lp-bg-overlay" />
+
+        <div className="lp-inner">
+
+          {/* LEFT */}
+          <div className="lp-left-content">
+            <div className="lp-brand-row">
+              <img src={`${IMAGE_URL}/images/logo4.png`} alt="Aajeevika Mart" className="lp-brand-logo" onClick={() => navigate("/")} />
+              {/* <div className="lp-brand-name">
+                <span className="top">Madhya Pradesh</span>
+                <span className="mid">Aajeevika</span>
+                <span className="bot">Mart</span>
+              </div> */}
+            </div>
+            <h1 className="lp-hero-heading">Empowering Women.<br /><span className="hi">Enriching Madhya Pradesh.</span></h1>
+            <p className="lp-hero-sub">Support local craftsmanship and sustainable livelihoods with every purchase.</p>
+            <ul className="lp-features">
+              <li className="lp-feature-item">
+                <div className="lp-fi-icon"><FaShoppingBag /></div>
+                <div className="lp-fi-text"><strong>Unique Handcrafted Products</strong><span>Made by skilled women artisans</span></div>
+              </li>
+              <li className="lp-feature-item">
+                <div className="lp-fi-icon"><FaHeart /></div>
+                <div className="lp-fi-text"><strong>Empowering Rural Communities</strong><span>Creating sustainable livelihoods</span></div>
+              </li>
+              <li className="lp-feature-item">
+                <div className="lp-fi-icon"><FaLeaf /></div>
+                <div className="lp-fi-text"><strong>Sustainable &amp; Natural</strong><span>Eco-friendly and responsibly sourced</span></div>
+              </li>
+            </ul>
+          </div>
+
+          {/* RIGHT CARD */}
+          <div className="lp-right-card">
+            <img src={`${IMAGE_URL}/images/aajeevika_logo_blue.png`} alt="Logo" className="lp-card-logo" onClick={() => navigate("/")} />
+            <p className="lp-card-title">Aajeevika Mart</p>
+            <p className="lp-card-subtitle">Forgot password</p>
+            <p className="lp-card-hint">Enter your mobile number to continue</p>
+
+            {error && <div className="lp-alert lp-alert-danger">{error}</div>}
+            {message && <div className="lp-alert lp-alert-success">{message}</div>}
+
+            <form onSubmit={handleVerifyOtp}>
+
+              {/* Mobile + Fetch */}
+              <div className="lp-form-group">
+                <label className="lp-label">Mobile Number</label>
+                <div style={{ display: "flex", gap: "7px" }}>
+                  <div className="lp-input-wrap" style={{ flex: 1 }}>
+                    <span className="lp-input-adorn"><FaMobileAlt /></span>
+                    <input
+                      className="lp-input"
+                      type="text"
+                      maxLength={10}
+                      placeholder="Enter 10-digit mobile"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value.replace(/[^0-9]/g, ""))}
+                      disabled={otpSent}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="lp-btn-primary"
+                    style={{ width: "auto", padding: "9px 14px", flexShrink: 0 }}
+                    onClick={fetchUsers}
+                    disabled={loading}
+                  >
+                    {loading ? "…" : "Fetch"}
+                  </button>
+                </div>
+              </div>
+
+              {/* User dropdown */}
+              {userFetched && !otpSent && (
+                <div className="lp-form-group">
+                  <label className="lp-label">Select User</label>
+                  <select
+                    className="lp-select"
+                    value={selectedUser?.userId || ""}
+                    onChange={(e) => setSelectedUser(users.find((u) => String(u.userId) === e.target.value))}
+                  >
+                    <option value="">-- Select User --</option>
+                    {users.map((u) => (
+                      <option key={u.userId} value={u.userId}>{u.username} ({u.role})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Captcha */}
+              {userFetched && !otpSent && (
+                <div className="lp-form-group">
+                  <label className="lp-label">Captcha</label>
+                  <div className="lp-captcha-row">
+                    <div className="lp-input-wrap lp-captcha-input">
+                      <input
+                        className="lp-input"
+                        type="text"
+                        placeholder="Enter captcha"
+                        value={captchaInput}
+                        onChange={(e) => setCaptchaInput(e.target.value.toUpperCase())}
+                        maxLength={6}
+                      />
+                    </div>
+                    <div className="lp-captcha-badge">{captcha}</div>
+                    <button type="button" className="lp-refresh-btn" onClick={() => setCaptcha(generateCaptcha())} aria-label="Refresh captcha">↻</button>
+                  </div>
+                </div>
+              )}
+
+              {/* OTP */}
+              {otpSent && (
+                <div className="lp-form-group">
+                  <label className="lp-label">OTP</label>
+                  <div className="lp-input-wrap">
+                    <span className="lp-input-adorn"><FaKey /></span>
+                    <input
+                      className="lp-input"
+                      type="text"
+                      maxLength={6}
+                      placeholder="Enter OTP"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ""))}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Action button */}
+              {userFetched && (
+                !otpSent ? (
+                  <button type="button" className="lp-btn-primary" style={{ marginBottom: "0.6rem" }} onClick={handleSendOtp} disabled={loading}>
+                    {loading ? "Sending OTP…" : "Send OTP"} <FaArrowRight />
+                  </button>
+                ) : (
+                  <button type="submit" className="lp-btn-primary" style={{ marginBottom: "0.6rem" }} disabled={loading}>
+                    {loading ? "Verifying…" : "Verify OTP"} <FaArrowRight />
+                  </button>
+                )
+              )}
+
+              <div className="lp-divider">OR</div>
+
+              <button type="button" className="lp-btn-outline" onClick={() => navigate("/login")}>
+                <FaSignInAlt /> Go to Login Page
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      {/* FOOTER */}
+      <div className="lp-footer">
+        <div className="lp-footer-item"><div className="lp-footer-icon"><FaShieldAlt /></div><div className="lp-footer-text"><strong>Secure Shopping</strong><span>Safe &amp; trusted platform</span></div></div>
+        <div className="lp-footer-item"><div className="lp-footer-icon"><FaStar /></div><div className="lp-footer-text"><strong>Quality Assured</strong><span>100% quality products</span></div></div>
+        <div className="lp-footer-item"><div className="lp-footer-icon"><FaTruck /></div><div className="lp-footer-text"><strong>Fast Delivery</strong><span>Across Madhya Pradesh</span></div></div>
+        <div className="lp-footer-item"><div className="lp-footer-icon"><FaHeadset /></div><div className="lp-footer-text"><strong>24/7 Support</strong><span>We're here to help</span></div></div>
+      </div>
+
+      <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static">
+        <Modal.Body className="text-center py-4">
+          <h5>✅ OTP Verified Successfully!</h5>
+          <p className="text-muted">Redirecting you now…</p>
+          <Spinner animation="border" variant="success" size="sm" />
+        </Modal.Body>
+      </Modal>
+
+
+    </div>
+  );
+};
+
+export default LoginWithOTP;

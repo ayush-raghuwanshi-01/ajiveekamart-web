@@ -1,0 +1,70 @@
+.policy-container {
+  display: flex;
+  min-height: 70vh;
+  background: #f8fafc;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.policy-sidebar {
+    padding: 40px;
+    width: 260px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+}
+
+.policy-sidebar button {
+  background: transparent;
+  color: #000;
+  border: none;
+  padding: 16px 20px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 15px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.policy-sidebar button:hover,
+.policy-sidebar button.active {
+  background: #ffcef1;
+  font-weight: 600;
+}
+
+.policy-content {
+  flex: 1;
+  padding: 30px;
+  background: #ffffff;
+}
+
+.policy-content h3 {
+  color: rgb(255, 64, 129);
+  margin-bottom: 15px;
+}
+
+.policy-content h5 {
+  margin-top: 20px;
+  color: rgb(255, 64, 129);
+}
+
+.policy-content ul {
+  padding-left: 18px;
+}
+
+@media (max-width: 768px) {
+  .policy-container {
+    flex-direction: column;
+  }
+
+  .policy-sidebar {
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .policy-sidebar button {
+    flex: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

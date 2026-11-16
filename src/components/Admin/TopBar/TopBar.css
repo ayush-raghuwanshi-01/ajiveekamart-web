@@ -1,0 +1,21 @@
+.topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #eaeaea;
+  height: 60px;
+  z-index: 1050;
+}
+
+.topbar .dropdown-toggle::after {
+  display: none; /* Hide caret */
+}
+
+.topbar .dropdown-menu {
+  min-width: 180px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.topbar .dropdown-item:hover {
+  background-color: #f8f9fa;
+  transition: background-color 0.2s ease-in-out;
+}

@@ -1,0 +1,151 @@
+/* 🌸 Modern Sidebar with Light Pink Theme */
+
+.modern-sidebar {
+  background: linear-gradient(180deg, #ffeaf3, #ffd1e1);
+  width: 260px;
+  min-height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1050;
+  padding: 0.5rem 0;
+  box-shadow: 2px 0 15px rgba(255, 182, 193, 0.4);
+  transition: all 0.4s ease-in-out;
+  overflow-y: auto;
+}
+
+/* Collapsed / Mobile hidden */
+.modern-sidebar.closed {
+  transform: translateX(-100%);
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Open / visible */
+.modern-sidebar.open {
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Sidebar Header */
+.sidebar-header {
+  background-color: #ffb6c1;
+  color: white;
+  padding: 1rem;
+  font-size: 1.1rem;
+  text-align: center;
+  font-weight: 600;
+  position: relative;
+}
+
+.collapse-btn {
+  background: none;
+  border: none;
+  color: white;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: transform 0.2s ease;
+}
+
+.collapse-btn:hover {
+  transform: scale(1.1);
+}
+
+/* Menu Item */
+.sidebar-item {
+  margin-bottom: 2px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #6a006a;
+  font-weight: 500;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-left: 4px solid transparent;
+}
+
+.sidebar-link:hover {
+  background-color: rgba(255, 192, 203, 0.3);
+  color: #d63384;
+  border-left: 4px solid #d63384;
+  box-shadow: inset 0 0 6px rgba(255, 105, 180, 0.3);
+}
+
+.sidebar-link.active {
+  background-color: rgba(255, 182, 193, 0.4);
+  color: #b30059;
+  border-left: 4px solid #b30059;
+}
+
+/* Submenu styling */
+.submenu {
+  background-color: rgba(255, 255, 255, 0.8);
+  margin-left: 1rem;
+  border-left: 2px solid #ffb6c1;
+  border-radius: 0 8px 8px 0;
+  padding: 0.3rem 0.5rem;
+  transition: all 0.3s ease;
+}
+
+.submenu-link {
+  color: #7a006e !important;
+  padding: 0.45rem 1rem !important;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.submenu-link:hover {
+  color: #d63384 !important;
+  background-color: rgba(255, 182, 193, 0.25);
+  border-radius: 6px;
+  transform: translateX(4px);
+}
+
+/* Mobile Toggle Bar */
+.sidebar-topbar {
+  background-color: #ffeaf3;
+  border-bottom: 1px solid #ffd1e1;
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.toggle-btn {
+  background-color: #ffb6c1;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  transition: all 0.3s ease;
+}
+
+.toggle-btn:hover {
+  background-color: #ff9bb3;
+  transform: scale(1.05);
+}
+
+/* Small icon */
+.small-icon {
+  font-size: 0.7rem;
+}
+
+/* Scrollbar styling */
+.modern-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modern-sidebar::-webkit-scrollbar-thumb {
+  background-color: #ffb6c1;
+  border-radius: 4px;
+}

@@ -1,0 +1,217 @@
+/* Overall Box */
+.pink-box {
+  background-color: #ffe6ef;
+  border-radius: 12px;
+}
+
+.pink-title {
+  color: #d63384;
+  font-weight: 600;
+}
+
+/* Table Container Fix */
+.table-container {
+  overflow-x: auto;
+  width: 100%;
+}
+
+/* Table */
+.pink-table {
+  table-layout: fixed; /* ensures consistent column widths */
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pink-table th,
+.pink-table td {
+  vertical-align: middle;
+  text-align: center;
+  word-wrap: break-word;
+  padding: 10px 12px;
+}
+
+.pink-table thead th {
+  background-color: #ffb6c1;
+  color: #fff;
+  font-weight: 600;
+}
+
+.pink-table tbody tr:hover {
+  background-color: #fff0f6;
+}
+
+/* Buttons */
+.btn-pink {
+  background-color: #ff80ab;
+  border: none;
+  color: #fff;
+  font-weight: 500;
+  transition: 0.2s;
+}
+
+.btn-pink:hover {
+  background-color: #ff4f92;
+}
+
+.btn-lightpink {
+  background-color: #ffc1cc;
+  border: none;
+  color: #333;
+}
+
+.btn-lightpink:hover {
+  background-color: #ffa7ba;
+  color: white;
+}
+
+/* Search Box */
+.pink-search {
+  border: 2px solid #ff80ab;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.pink-search:focus {
+  border-color: #ff4f92;
+  box-shadow: 0 0 0 0.2rem rgba(255, 128, 171, 0.25);
+}
+
+/* Pagination */
+.pagination .page-item.active .page-link {
+  background-color: #ff80ab;
+  border-color: #ff80ab;
+  color: white;
+}
+
+.pagination .page-link {
+  color: #d63384;
+  border-color: #ffb6c1;
+}
+
+.pagination .page-link:hover {
+  background-color: #ffb6c1;
+  color: white;
+}
+
+/* table scroll */
+
+
+.table-responsive-custom {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.pink-table {
+  width: 100%;
+  min-width: 1200px; /* ensures horizontal scroll if table is large */
+  border-collapse: collapse;
+}
+
+/* Container that enables bottom scroll */
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+/* Keep table readable and consistent */
+.pink-table {
+  width: 100%;
+  min-width: 1600px; /* Forces scroll if columns exceed view width */
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed; /* ensures columns don't collapse weirdly */
+}
+
+/* Prevent overlapping text */
+.pink-table th,
+.pink-table td {
+  white-space: nowrap; /* keeps data in one line */
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 0.75rem;
+  vertical-align: middle;
+}
+
+/* Optional: make header stand out */
+.pink-table thead th {
+  background: #f9f9f9;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+} 
+
+/* .table-container {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 600px;
+}
+
+.pink-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: #fff;
+  z-index: 2;
+} */
+
+/* Container that provides bottom scroll */
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+/* Table setup */
+.pink-table {
+  width: 100%;
+  min-width: 1500px; /* forces horizontal scroll if too many columns */
+  border-collapse: collapse;
+  border-spacing: 0;
+  table-layout: auto; /* prevents invisible or squished columns */
+}
+
+/* Table header & body cells */
+.pink-table th,
+.pink-table td {
+  vertical-align: middle;
+  text-align: center;
+  padding: 10px 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid #f2a4b8;
+}
+
+/* Header style */
+.pink-table thead th {
+  background-color: #ff80ab;
+  color: #fff;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Row hover effect */
+.pink-table tbody tr:hover {
+  background-color: #fff0f6;
+}
+
+/* Optional alternating row color for clarity */
+.pink-table tbody tr:nth-child(even) {
+  background-color: #fff9fb;
+}
+
+/* Status badges (Active / Inactive) */
+.badge.bg-success {
+  background-color: #28a745 !important;
+}
+
+.badge.bg-secondary {
+  background-color: #6c757d !important;
+}
