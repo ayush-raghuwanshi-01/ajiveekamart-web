@@ -42,6 +42,53 @@ const StatusBadge = ({ status }) => {
   );
 };
 
+/** Shared API → UI row mapper (initial load + post-cancel refresh). */
+const mapOrdersToUi = (arr) => {
+  const list = Array.isArray(arr) ? arr : [];
+  const ou = JSON.parse(localStorage.getItem("user") || "{}");
+  const ui = list.flatMap((o) => (o.items || []).map((item) => {
+    let img = (item.image || "").replace(/^\/+/, "");
+    if (img.startsWith("images/")) img = img.substring("images/".length);
+    const finalImg = img ? `${API_URL}/${img}` : `${IMAGE_URL}/images/AAJEEVIKALOGO.png`;
+    const statusRaw =
+      item.itemStatus?.statusName ||
+      item.statusName ||
+      (item.cancelled ? "cancelled" : o.orderStatusName);
+    const status =
+      (statusRaw || "").toLowerCase() === "cancelled" || item.cancelled
+        ? "cancelled"
+        : statusRaw;
+    return {
+      id: o.orderId,
+      uniqueKey: `${o.orderId}-${item.orderItemId}`,
+      orderNumber: o.orderNumber,
+      inventoryId: item.inventoryId,
+      itemId: item.orderItemId,
+      productId: item.productId,
+      productName: item.productName,
+      quantity: item.quantity,
+      listingPrice: item.unitPrice,
+      sellingPrice: item.totalPrice,
+      total: o.totalAmount,
+      image: finalImg,
+      date: o.orderDate ? o.orderDate.split("T")[0] : "",
+      status,
+      address: "Default Address",
+      customer: "Customer -" + (ou.username || ""),
+      phone: "0000000000",
+      totalFees: 0,
+      payment:
+        o.paymentMethodId == 1
+          ? "Cash on Delivery"
+          : o.paymentMethodId == 2
+            ? "Online Payment"
+            : "Unknown",
+    };
+  }));
+  ui.sort((a, b) => new Date(b.date) - new Date(a.date));
+  return ui;
+};
+
 const OrderHistory = () => {
   const location = useLocation();
    const navigate = useNavigate();
@@ -360,25 +407,7 @@ useEffect(() => {
   useEffect(() => {
     const userId = user?.userId; if (!userId) return;
     fetchUserOrders(userId).then((data) => {
-      const arr = Array.isArray(data) ? data : [];
-      const ui = arr.flatMap((o) => o.items?.map((item) => {
-        let img = (item.image||"").replace(/^\/+/,"");
-        if (img.startsWith("images/")) img = img.substring("images/".length);
-        const finalImg = img ? `${API_URL}/${img}` : `${IMAGE_URL}/images/AAJEEVIKALOGO.png`;
-        const ou = JSON.parse(localStorage.getItem("user")||"{}");
-        return {
-          id:o.orderId, uniqueKey:`${o.orderId}-${item.orderItemId}`, orderNumber:o.orderNumber,
-          inventoryId:item.inventoryId, itemId:item.orderItemId, productId:item.productId,
-          productName:item.productName, quantity:item.quantity,
-          listingPrice:item.unitPrice, sellingPrice:item.totalPrice, total:o.totalAmount,
-          image:finalImg, date:o.orderDate?o.orderDate.split("T")[0]:"",
-          status:item.itemStatus?.statusName||item.statusName||(item.cancelled?"cancelled":o.orderStatusName),
-          address:"Default Address", customer:"Customer -"+(ou.username||""), phone:"0000000000", totalFees:0,
-          payment:o.paymentMethodId==1?"Cash on Delivery":o.paymentMethodId==2?"Online Payment":"Unknown",
-        };
-      }));
-      ui.sort((a,b)=>new Date(b.date)-new Date(a.date));
-      setOrders(ui);
+      setOrders(mapOrdersToUi(data));
     }).catch((e)=>console.error(e));
   }, [user]);
 
@@ -450,14 +479,7 @@ useEffect(() => {
 
   const refreshOrders=async(userId)=>{
     const updated=await fetchUserOrders(userId);
-    setOrders(updated.flatMap(o=>o.items.map(item=>({
-      id:o.orderId, uniqueKey:`${o.orderId}-${item.orderItemId}`, orderNumber:o.orderNumber,
-      itemId:item.orderItemId, productName:item.productName, quantity:item.quantity,
-      sellingPrice:item.totalPrice, total:item.totalPrice,
-      image:`${API_URL}/images/${item.image||""}`,
-      status:item.itemStatus?.statusName?.toLowerCase()==="cancelled"?"cancelled":item.statusName?.toLowerCase()==="cancelled"?"cancelled":item.itemStatus?.statusName||item.statusName||(item.cancelled?"cancelled":"On the way"),
-      date:o.orderDate?.split("T")[0],
-    }))));
+    setOrders(mapOrdersToUi(updated));
   };
 
   const swalCancelHtml=(reasons)=>`<select id="reasonSelect" class="swal2-select"><option value="">Select Reason</option>${reasons.map(r=>`<option value="${r.reasonId}" data-isother="${r.isOther}">${r.reasonText}</option>`).join("")}</select><textarea id="otherReason" class="swal2-textarea" placeholder="Enter other reason" style="display:none;"></textarea>`;
@@ -468,13 +490,13 @@ useEffect(() => {
     const uid=user?.userId; if(!uid) return alert("User not logged in");
     const {value:fv}=await Swal.fire({title:"Cancel Entire Order",html:swalCancelHtml(cancellationReasons),showCancelButton:true,confirmButtonText:"Confirm",preConfirm:swalPreconfirm,didOpen:swalDidOpen});
     if(!fv) return;
-    try{ await api.post(`${BASE_URL}/api/cancellation/full`,{orderId:item.id,cancelledBy:String(uid),reasonId:fv.reasonId,otherReason:fv.otherReason}); Swal.fire("Success","Order cancelled","success"); await refreshOrders(uid); setSelectedOrder(null); setOrders(p=>p.map(o=>o.id===item.id?{...o,status:"cancelled"}:o)); }catch(e){console.error(e);Swal.fire("Error","Cancellation failed","error");}
+    try{ await api.post(`${BASE_URL}/api/cancellation/full`,{orderId:item.id,cancelledBy:String(uid),reasonId:fv.reasonId,otherReason:fv.otherReason}); Swal.fire("Success","Order cancelled","success"); await refreshOrders(uid); setSelectedOrder(null); }catch(e){console.error(e);Swal.fire("Error","Cancellation failed","error");}
   };
   const handleCancelOrderItem=async(item)=>{
     const uid=user?.userId; if(!uid) return alert("User not logged in");
     const {value:fv}=await Swal.fire({title:"Cancel Item",html:swalCancelHtml(cancellationReasons),showCancelButton:true,confirmButtonText:"Confirm",preConfirm:swalPreconfirm,didOpen:swalDidOpen});
     if(!fv) return;
-    try{ await api.post(`${BASE_URL}/api/cancellation/partial`,{orderId:item.id,cancelledBy:String(uid),items:[{orderItemId:item.itemId,qty:item.quantity,inventoryId:item.inventoryId,reasonId:fv.reasonId,otherReason:fv.otherReason}]}); Swal.fire("Success","Item cancelled","success"); await refreshOrders(uid); setSelectedOrder(null); setOrders(p=>p.map(o=>o.itemId===item.itemId?{...o,status:"cancelled"}:o)); }catch(e){console.error(e);Swal.fire("Error","Cancellation failed","error");}
+    try{ await api.post(`${BASE_URL}/api/cancellation/partial`,{orderId:item.id,cancelledBy:String(uid),items:[{orderItemId:item.itemId,qty:item.quantity,inventoryId:item.inventoryId,reasonId:fv.reasonId,otherReason:fv.otherReason}]}); Swal.fire("Success","Item cancelled","success"); await refreshOrders(uid); setSelectedOrder(null); }catch(e){console.error(e);Swal.fire("Error","Cancellation failed","error");}
   };
   const handleReturnRequest=async(item)=>{
     const uid=user?.userId; if(!uid) return alert("User not logged in");

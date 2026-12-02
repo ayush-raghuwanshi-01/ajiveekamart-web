@@ -14,15 +14,13 @@ export const getCategories = async () => {
   // If a fetch is already in progress, wait for it
   if (fetchPromise) return fetchPromise;
 
-  fetchPromise = axios
-    .get(API_URL + `fetchCategoriesWithChild`)
-    .then((response) => {
+  fetchPromise = axios.get(API_URL + `fetchCategoriesWithChild`)
+    .then(response => {
       cachedCategories = response.data;
-      console.log("Getting Categories : ", response.data);
       fetchPromise = null;
       return cachedCategories;
     })
-    .catch((err) => {
+    .catch(err => {
       fetchPromise = null;
       throw err;
     });

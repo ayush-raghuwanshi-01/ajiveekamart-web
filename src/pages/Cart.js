@@ -102,13 +102,18 @@ function Cart() {
           `${APP_URL}/api/customerAddress/getCustomerAddresses?userId=${user.userId}`,
           { withCredentials: true },
         );
-        const list = res.data || [];
-        setAddresses(list);
-        if (list.length > 0) {
-          setSelectedAddressId(list[0].id);
+        if (res.data?.status === true) {
+          const list = res.data.data || [];
+          setAddresses(list);
+          if (list.length > 0) {
+            setSelectedAddressId(list[0].id);
+          }
+        } else {
+          setAddresses([]);
+          toast.error(res.data?.message || "Unable to fetch addresses");
         }
       } catch (err) {
-        toast.error("Unable to fetch addresses");
+        toast.error(err.response?.data?.message || "Unable to fetch addresses");
       } finally {
         setLoadingAddress(false);
       }
@@ -389,31 +394,45 @@ function Cart() {
       return;
     }
     if (isBuyNow) {
+      // Buy Now: validate stock for both COD and Online (same API)
+      try {
+        const payload = {
+          inventoryId: buyNowItem.id,
+          quantity: buyNowItem.quantity,
+          paymentMode: paymentMode === "COD" ? 1 : 0,
+        };
+        const response = await api.post(`${APP_URL}/mpmart/buyNow/validateInventory`, payload, { withCredentials: true });
+        if (response.data.status !== true) {
+          Swal.fire({ icon: "error", title: "Stock Issue", text: response.data?.message || "Item is out of stock" });
+          return;
+        }
+      } catch (error) {
+        Swal.fire({ icon: "error", title: "Stock Issue", text: error?.response?.data?.message || "Item is out of stock" });
+        return;
+      }
       if (paymentMode === "COD") {
         createOrderForBuyNow();
       } else {
-        try {
-          const payload = { inventoryId: buyNowItem.id, quantity: buyNowItem.quantity, paymentMode: 0 };
-          const response = await api.post(`${APP_URL}/mpmart/buyNow/validateInventory`, payload, { withCredentials: true });
-          if (response.data.status === true) {
-            navigate("/paymentinfo", { state: { selectedAddressId, buyNowItem, isBuyNow: true } });
-          }
-        } catch (error) {
-          Swal.fire({ icon: "error", title: "Stock Issue", text: error?.response?.data?.message || "Item is out of stock" });
-        }
+        navigate("/paymentinfo", { state: { selectedAddressId, buyNowItem, isBuyNow: true } });
       }
       return;
     }
     if (displayItems.length <= 0) { alert("Please add items in cart to continue."); return; }
+    // Cart: validate stock for both COD and Online
+    try {
+      const response = await api.post(`${APP_URL}/mpmart/validateInventory`, {}, { withCredentials: true });
+      if (response.data.status !== true) {
+        Swal.fire({ icon: "error", title: "Stock Issue", text: response.data?.message || "Some items are out of stock" });
+        return;
+      }
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Stock Issue", text: error?.response?.data?.message || "Some items are out of stock" });
+      return;
+    }
     if (paymentMode === "COD") {
       createOrderOnCOD();
     } else {
-      try {
-        const response = await api.post(`${APP_URL}/mpmart/validateInventory`, {}, { withCredentials: true });
-        if (response.data.status === true) navigate("/paymentinfo", { state: { selectedAddressId } });
-      } catch (error) {
-        Swal.fire({ icon: "error", title: "Stock Issue", text: error?.response?.data?.message || "Some items are out of stock" });
-      }
+      navigate("/paymentinfo", { state: { selectedAddressId } });
     }
   };
 

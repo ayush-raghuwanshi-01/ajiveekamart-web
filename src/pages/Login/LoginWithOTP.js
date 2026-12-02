@@ -11,6 +11,7 @@ import {
   FaShieldAlt, FaStar, FaTruck, FaHeadset,
 } from "react-icons/fa";
 import api from "../../services/api";
+import { mergeGuestCartAfterLogin } from "../../services/cartService";
 import "./Login.css";
 
 const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
@@ -80,7 +81,16 @@ const LoginWithOTP = () => {
       // Forgot Password screen — tell backend to skip 2FA (forgotPassword: "true")
       const res = await login(selectedUser.username, otp, true);
       if (res?.status === true && res?.data?.loginStep === "SUCCESS") {
-        loginUser(res.data);
+        // App parity (ForgotPasswordController): merge guest cart before committing login
+        if (res.data?.token) sessionStorage.setItem("authToken", res.data.token);
+        const isMerge = await mergeGuestCartAfterLogin();
+        if (!isMerge) {
+          sessionStorage.removeItem("authToken");
+          setError("Cart sync failed. Please try again.");
+          toast.error("Cart sync failed. Please try again.");
+          return;
+        }
+        await loginUser(res.data);
         setShowModal(true);
         redirectTimeoutRef.current = setTimeout(() => {
           setShowModal(false);

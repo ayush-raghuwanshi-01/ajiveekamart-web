@@ -7,7 +7,7 @@ import { toast} from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCartFromBackend } from "../../store/cartSlice";
-import api from "../../services/api";
+import { mergeGuestCartAfterLogin } from "../../services/cartService";
 import {
   FaUser, FaLock, FaEye, FaEyeSlash, FaHome, FaArrowRight, FaKey,
   FaShoppingBag, FaHeart, FaLeaf,
@@ -15,7 +15,6 @@ import {
 } from "react-icons/fa";
 
 const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
-const API_BASE_URL = process.env.REACT_APP_API_URL;
 
 function generateCaptcha() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -66,31 +65,31 @@ const LoginPage = () => {
     return () => clearTimeout(t);
   }, [resendTimer]);
 
+  // App parity: merge guest cart before committing login; merge fail → do not loginUser.
   const completeLogin = async (res) => {
     if (res.token) sessionStorage.setItem("authToken", res.token);
-    loginUser(res);
 
-    const guestCart = JSON.parse(localStorage.getItem("cart"));
-    if (guestCart?.items?.length > 0) {
-      const dto = { items: guestCart.items.map((i) => ({ inventoryId: i.id, quantity: i.quantity })) };
-      try {
-        const r = await api.post(`${API_BASE_URL}/mpmart/mergeCart`, dto);
-        if (r.data.status) localStorage.removeItem("cart");
-      } catch (err) { console.error("Error syncing cart:", err); }
+    const isMerge = await mergeGuestCartAfterLogin();
+    if (!isMerge) {
+      sessionStorage.removeItem("authToken");
+      toast.error("Cart sync failed. Please try login again.");
+      return false;
     }
 
+    await loginUser(res);
     dispatch(fetchCartFromBackend());
     console.log("cart items: " + cartItems);
 
     const role = (res.role || "").toUpperCase();
-    if (role.includes("SERVICE_PROVIDER")) { toast.success("Login Successful!"); navigate("/sp/dashboard"); return; }
+    if (role.includes("SERVICE_PROVIDER")) { toast.success("Login Successful!"); navigate("/sp/dashboard"); return true; }
     if (role.includes("DEPARTMENT") || role.includes("ADMIN") || role.includes("WAREHOUSE") || role.includes("RURALMART") || role.includes("SHG")) {
       toast.success("Login Successful!");
       navigate("/admin");
-    } else {
-      toast.success("Login Successful!");
-      navigate(location.state?.from || "/");
+      return true;
     }
+    toast.success("Login Successful!");
+    navigate(location.state?.from || "/");
+    return true;
   };
 
   const handleLogin = async (e) => {
@@ -98,13 +97,13 @@ const LoginPage = () => {
 
     if (!formData.username.trim()) { toast.error("Please enter username."); return; }
     if (!formData.password?.trim()) { toast.error("Please enter password."); return; }
-    if (!formData.captcha.trim() && isValidationNeeded) { toast.error("Please enter captcha."); return; }
-    if (formData.captcha.trim().toUpperCase() !== captcha && isValidationNeeded) {
-      toast.error("Invalid captcha. Please try again.");
-      setCaptcha(generateCaptcha());
-      setFormData({ ...formData, captcha: "" });
-      return;
-    }
+     if (!formData.captcha.trim() && isValidationNeeded) { toast.error("Please enter captcha."); return; }
+     if (formData.captcha.trim().toUpperCase() !== captcha && isValidationNeeded) {
+       toast.error("Invalid captcha. Please try again.");
+       setCaptcha(generateCaptcha());
+       setFormData({ ...formData, captcha: "" });
+       return;
+     }
 
     try {
       setLoading(true);
@@ -287,38 +286,62 @@ const LoginPage = () => {
               </div>
 
               {/* Password */}
-              <div className="lp-form-group">
-                <div className="lp-label-row">
-                  <label className="lp-label" style={{ marginBottom: 0 }}>Password</label>
-                  <button type="button" className="lp-forgot-link" onClick={() => navigate("/forgotpassword")}>
-                    Forgot Password?
-                  </button>
+             
+{/* Password */}
+<div className="lp-form-group">
+  <div className="lp-label-row">
+    <label className="lp-label" style={{ marginBottom: 0 }}>
+      Password
+    </label>
 
-                  <button type="button" className="lp-forgot-link" onClick={() => navigate("/loginwithotp")}>
-                    Login with otp
-                  </button>
-                </div>
-                <div className="lp-input-wrap">
-                  <span className="lp-input-adorn"><FaLock /></span>
-                  <input
-                    className="lp-input"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter password"
-                    value={formData.password || ""}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    autoComplete="current-password"
-                    disabled={loading}
-                  />
-                  <button
-                    type="button"
-                    className="lp-eye-btn"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <FaEyeSlash /> : <FaEye />}
-                  </button>
-                </div>
-              </div>
+    <button
+      type="button"
+      className="lp-forgot-link"
+      onClick={() => navigate("/forgotpassword")}
+    >
+      Forgot Password?
+    </button>
+  </div>
+
+  <div className="lp-input-wrap">
+    <span className="lp-input-adorn">
+      <FaLock />
+    </span>
+
+    <input
+      className="lp-input"
+      type={showPassword ? "text" : "password"}
+      placeholder="Enter password"
+      value={formData.password || ""}
+      onChange={(e) =>
+        setFormData({ ...formData, password: e.target.value })
+      }
+      autoComplete="current-password"
+      disabled={loading}
+    />
+
+    <button
+      type="button"
+      className="lp-eye-btn"
+      onClick={() => setShowPassword(!showPassword)}
+      aria-label={showPassword ? "Hide password" : "Show password"}
+    >
+      {showPassword ? <FaEyeSlash /> : <FaEye />}
+    </button>
+  </div>
+
+  {/* Login with OTP */}
+  <div className="lp-otp-option">
+    <span>Use your OTP as a password</span>
+    <button
+      type="button"
+      onClick={() => navigate("/loginwithotp")}
+    >
+      Login with OTP
+    </button>
+  </div>
+</div>
+
 
               {/* Captcha */}
               <div className="lp-form-group">
